@@ -1,0 +1,17 @@
+Xiaomi 15 Ultra / Android 16; target 120 FPS; 12-second read-only sample; existing connection. Current content remained near 60 FPS; this does not verify actual 120-FPS delivery. No settings changed, input sent, or video saved.
+INFO: Renderer: metal
+INFO: Interop: videotoolbox
+INFO: Video decoding: videotoolbox
+INFO: Texture (VideoToolbox): 1920x864
+INFO: 58 fps (+2 frames skipped)
+INFO: 61 fps
+INFO: 60 fps
+INFO: 60 fps
+INFO: 60 fps
+INFO: 60 fps
+INFO: 60 fps
+INFO: 60 fps
+INFO: 61 fps
+INFO: 60 fps
+INFO: 60 fps
+INFO: Time limit reached

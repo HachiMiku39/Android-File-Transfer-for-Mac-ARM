@@ -29,7 +29,7 @@ enum ArgumentParser {
                 if active { args.append(current); current = ""; active = false }
             } else { current.append(c); active = true }
         }
-        guard quote == nil && !escaped else { throw CoreError.message("引号或转义未闭合。") }
+        guard quote == nil && !escaped else { throw CoreError.message(L("Unclosed quote or escape sequence.")) }
         if active { args.append(current) }
         return args
     }
@@ -43,15 +43,15 @@ enum ArgumentParser {
         }
     }
     static func targeted(serial: String, arguments: [String]) throws -> [String] {
-        guard !serial.isEmpty, !arguments.isEmpty else { throw CoreError.message("先选择目标设备并输入命令。") }
+        guard !serial.isEmpty, !arguments.isEmpty else { throw CoreError.message(L("Select a target device and enter a command first.")) }
         // Keep advanced commands scoped to the selected device, including option=value forms.
         guard !arguments.contains(where: { $0.hasPrefix("-s") || $0.hasPrefix("--serial") || $0 == "-d" || $0 == "-e" || $0.hasPrefix("-t") || $0.hasPrefix("-H") || $0.hasPrefix("-P") || $0.hasPrefix("-L") || $0.hasPrefix("--transport-id") || $0 == "-a" }) else {
-            throw CoreError.message("设备和服务器选项由应用管理，请只输入子命令。")
+            throw CoreError.message(L("Device and server options are managed by the app. Enter only the subcommand."))
         }
         return ["-s", serial] + arguments
     }
     static func safeName(_ s: String) throws -> String {
-        guard !s.isEmpty, s != ".", s != "..", !s.contains("/"), !s.contains("\0") else { throw CoreError.message("文件名无效。") }
+        guard !s.isEmpty, s != ".", s != "..", !s.contains("/"), !s.contains("\0") else { throw CoreError.message(L("Invalid file name.")) }
         return s
     }
     static func usbLabel(_ speed: Int32) -> String {
@@ -61,7 +61,7 @@ enum ArgumentParser {
         case 3: return "USB 2 · High Speed 480 Mbps"
         case 2: return "USB · Full Speed 12 Mbps"
         case 1: return "USB · Low Speed 1.5 Mbps"
-        default: return "USB 速度未知"
+        default: return L("USB speed unknown")
         }
     }
 }

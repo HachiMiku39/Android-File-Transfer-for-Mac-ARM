@@ -25,12 +25,13 @@ jobs:
             dist/*.zip
             dist/SHA256SUMS.txt
   release:
-    if: startsWith(github.ref, 'refs/tags/')
+    if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[publish-preview]'))
     needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: Android-File-Transfer-Mac-ARM
@@ -39,8 +40,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            RELEASE_TAG="$GITHUB_REF_NAME"
+          else
+            RELEASE_TAG="v$(cat VERSION)"
+          fi
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release already published; verified build remains available as an Actions artifact."
             exit 0
           fi
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --prerelease --title "Android File Transfer ARM $GITHUB_REF_NAME" --notes "Native arm64 preview with MTP USB 3 support, ADB Shell and Fastboot. Ad-hoc signed; not notarized. Real-device throughput, flashing and macOS 28 remain unverified. See README for setup and limits." dist/*.zip dist/SHA256SUMS.txt
+          gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --prerelease --title "Android File Transfer ARM $RELEASE_TAG" --notes-file RELEASE_NOTES.md dist/*.zip dist/SHA256SUMS.txt

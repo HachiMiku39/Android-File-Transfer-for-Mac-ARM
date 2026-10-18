@@ -1,0 +1,19 @@
+{
+  "date": "2026-10-18",
+  "device": "Xiaomi 15 Ultra / Android 16",
+  "original_png_pixels": [
+    3200,
+    1440
+  ],
+  "in_app_recording": {
+    "width": 1920,
+    "height": 864,
+    "r_frame_rate": "60/1",
+    "avg_frame_rate": "60/1",
+    "duration": "14.150000",
+    "nb_frames": "849"
+  },
+  "all_frame_timestamps_match_60_fps": true,
+  "privacy": "No screenshot or video included; test media removed after verification.",
+  "input": "No phone touches, keys, flashing, unlock, erase or reboot sent during this test."
+}

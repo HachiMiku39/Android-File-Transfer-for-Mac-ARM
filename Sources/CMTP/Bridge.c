@@ -45,9 +45,9 @@ AFTSession *aft_open(uint32_t bus, uint8_t address) {
 }
 void aft_close(AFTSession *s) { if (s) LIBMTP_Release_Device(s); }
 const char *aft_error(AFTSession *s) {
-  if (!s) return "无法打开设备。解锁手机、选择 USB 文件传输，并退出其他 MTP 应用。";
+  if (!s) return "Unable to open the device. Unlock your phone, select USB file transfer and quit other MTP apps.";
   LIBMTP_error_t *e = LIBMTP_Get_Errorstack(s);
-  return e && e->error_text ? e->error_text : "MTP 操作失败，请重新连接设备。";
+  return e && e->error_text ? e->error_text : "MTP operation failed. Reconnect the device.";
 }
 int aft_storages(AFTSession *s, AFTStorageVisitor visitor, void *ctx) {
   if (!s) return -1;

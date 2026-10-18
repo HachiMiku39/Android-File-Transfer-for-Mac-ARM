@@ -4,6 +4,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 ./scripts/build-icon.sh
 ./scripts/build-deps.sh
+./scripts/fetch-mirror.sh
 # Stage outside cloud-synced folders: file providers may reattach FinderInfo
 # during signing even immediately after xattr removal.
 STAGE="$(mktemp -d "${TMPDIR:-/tmp}/aft-arm-build.XXXXXX")"
@@ -34,8 +35,10 @@ while IFS= read -r -d '' f; do
     mv "$f.arm64" "$f"
   fi
 done < <(find "$APP" -type f -print0)
-cp .build/licenses/* "$APP/Contents/Resources/licenses/"
+cp -R .build/licenses/. "$APP/Contents/Resources/licenses/"
+cp -R .build/mirror "$APP/Contents/Resources/scrcpy"
 cp LICENSE THIRD_PARTY_NOTICES.md "$APP/Contents/Resources/licenses/"
+cp -R Resources/*.lproj "$APP/Contents/Resources/"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 xattr -cr "$APP"

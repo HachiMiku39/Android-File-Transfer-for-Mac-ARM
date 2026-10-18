@@ -39,3 +39,13 @@ replace the dylibs in `Contents/Frameworks`, then re-sign the app ad hoc with
   and https://android.googlesource.com/platform/system/core/+/main/fastboot/.
 
 The MIT license for this project does not replace the licenses of these components.
+
+## scrcpy 5.0.1 and its static dependencies
+
+- Upstream: https://github.com/Genymobile/scrcpy/tree/v5.0.1
+- Official arm64 macOS archive SHA-256: `33611e51977a8289e2e124b220f727895181ef2eb9060e0987a4dc2db9cf0d6b`.
+- scrcpy is Apache-2.0. The bundled executable/server come from the official archive; the redundant upstream adb is omitted in favor of the app's pinned Platform Tools. The executable is re-signed ad hoc without source changes.
+- The upstream macOS build statically links SDL 3.4.18 (zlib license), FFmpeg 9.0.2 (LGPL-2.1-or-later configuration; no GPL/nonfree options in the upstream build recipe), dav1d 1.5.4 (BSD-2-Clause) and libusb 1.0.30 (LGPL-2.1-or-later). zlib is used by the decoder. Original copyright/license texts are in `Resources/MirrorLicenses` and the packaged app's `licenses/scrcpy` directory.
+- `scripts/fetch-mirror-sources.sh` pins and checks every corresponding source archive. The release Sources ZIP contains scrcpy's complete source at commit `a60891aea193d92e7e5c3942700eca63f9d19a5f`, all the above library sources, and this project's complete source. Upstream build recipes under `scrcpy/release/build_macos.sh` and `scrcpy/app/deps/` document the static build flags, dependency configuration and server build.
+- To rebuild/relink with modified libraries, extract the source archives, install the tools listed in scrcpy's `doc/build.md`, and use its `app/deps` and `release/build_macos.sh aarch64` recipes (or follow `doc/build.md` for a shared-library client build with the bundled matching server). Place the resulting client/server in `Contents/Resources/scrcpy`, include any shared libraries for your chosen build, and re-sign the modified app ad hoc. The app locates them relative to its own bundle; no fixed external binary path is required.
+- Reverse engineering for debugging modifications to LGPL components is permitted; this project's MIT license imposes no restriction on replacing or relinking them. Device-side server transfer is temporary; no phone APK is installed.

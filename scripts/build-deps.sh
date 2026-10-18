@@ -3,7 +3,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CACHE="${AFT_CACHE:-$ROOT/.build/deps}"
 PREFIX="$ROOT/.build/native"
-mkdir -p "$CACHE" "$PREFIX"
+SOURCES="$ROOT/.build/dependency-sources"
+mkdir -p "$CACHE" "$PREFIX" "$SOURCES"
 fetch() {
   local url="$1" file="$2" sha="$3" fallback="${4:-}"
   if [[ ! -f "$CACHE/$file" ]]; then
@@ -28,17 +29,19 @@ export ac_cv_func_pipe2=no
 export lt_cv_sys_max_cmd_len=262144
 JOBS="${AFT_JOBS:-8}"
 if [[ ! -f "$PREFIX/lib/libusb-1.0.dylib" ]]; then
-  tar xf "$CACHE/libusb-1.0.29.tar.bz2" -C "$CACHE"
-  (cd "$CACHE/libusb-1.0.29"; ./configure --prefix="$PREFIX" --disable-static --enable-shared; make -j"$JOBS"; make install)
+  rm -rf "$SOURCES/libusb-1.0.29"
+  tar xf "$CACHE/libusb-1.0.29.tar.bz2" -C "$SOURCES"
+  (cd "$SOURCES/libusb-1.0.29"; ./configure --prefix="$PREFIX" --disable-static --enable-shared; make -j"$JOBS"; make install)
 fi
 if [[ ! -f "$PREFIX/lib/libmtp.dylib" ]]; then
-  tar xf "$CACHE/libmtp-1.1.22.tar.gz" -C "$CACHE"
-  python3 "$ROOT/scripts/patch-mtp.py" "$CACHE/libmtp-1.1.22/src/libusb1-glue.c"
-  (cd "$CACHE/libmtp-1.1.22"; ./configure --prefix="$PREFIX" --disable-static --enable-shared --disable-mtpz --disable-doxygen; make -j"$JOBS"; make install)
+  rm -rf "$SOURCES/libmtp-1.1.22"
+  tar xf "$CACHE/libmtp-1.1.22.tar.gz" -C "$SOURCES"
+  python3 "$ROOT/scripts/patch-mtp.py" "$SOURCES/libmtp-1.1.22/src/libusb1-glue.c"
+  (cd "$SOURCES/libmtp-1.1.22"; ./configure --prefix="$PREFIX" --disable-static --enable-shared --disable-mtpz --disable-doxygen; make -j"$JOBS"; make install)
 fi
 if [[ ! -f "$CACHE/platform-tools/adb" ]]; then unzip -q "$CACHE/platform-tools.zip" -d "$CACHE"; fi
 mkdir -p "$ROOT/.build/licenses"
-cp "$CACHE/libusb-1.0.29/COPYING" "$ROOT/.build/licenses/libusb-LGPL-2.1.txt"
-cp "$CACHE/libmtp-1.1.22/COPYING" "$ROOT/.build/licenses/libmtp-LGPL-2.1.txt"
+cp "$SOURCES/libusb-1.0.29/COPYING" "$ROOT/.build/licenses/libusb-LGPL-2.1.txt"
+cp "$SOURCES/libmtp-1.1.22/COPYING" "$ROOT/.build/licenses/libmtp-LGPL-2.1.txt"
 cp "$CACHE/platform-tools/NOTICE.txt" "$ROOT/.build/licenses/Android-platform-tools-NOTICE.txt"
 echo "Native dependencies ready: $PREFIX"

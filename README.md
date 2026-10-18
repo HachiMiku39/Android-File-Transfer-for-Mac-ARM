@@ -3,7 +3,11 @@
 # Android File Transfer for Mac ARM
 
 原生 Apple Silicon Android USB 文件传输工具，集成 **ADB Shell / Fastboot**。
-Native arm64 Android USB file transfer for macOS, with bundled ADB and Fastboot.
+Native arm64 Android USB file transfer for macOS, with bundled ADB, Fastboot and device control.
+
+Version 0.2 adds screen preview and mouse/keyboard control through ADB. Click to tap, drag to swipe, and hold to long-press; navigation, volume, power and ASCII text input are available. Smooth Mirroring uses bundled scrcpy 5.0.1 in a separate control window: **60 FPS by default**, optionally **30 FPS (recommended for USB 2)** or **120 FPS (experimental, supported devices only)**, H.264, 8 Mbps and a 1920-pixel maximum dimension. The in-app periodic-screenshot preview is also available as a fallback. USB debugging must be enabled and authorized. Protected content and device security restrictions can limit capture or input.
+
+The interface follows macOS language preferences: **English, Simplified Chinese, Traditional Chinese and Japanese**. English is the development language and fallback for unsupported languages. You can choose a per-app language in macOS System Settings → General → Language & Region → Applications, then restart the app. Tool output and device/file names remain in their original language.
 
 这是独立开源替代应用，不是 Google 旧版二进制的转换或官方更新；没有复用其
 专有程序、图标或界面资源。Google 原版仅提供 Intel 程序，应用包本身不包含
@@ -103,6 +107,50 @@ MTP 文件传输本身不需要 USB 调试。
 刷机请使用准确适配机型和分区的镜像。解锁通常会清空数据；错误镜像可能
 导致无法启动。应用提供工具，不提供自动识别固件适配或一键解锁流程。
 
+## 流畅投屏与控制（0.2）
+
+在“设备控制”页选择已授权手机，然后点击“打开控制窗口”。内置官方 arm64 **scrcpy 5.0.1**，无需另外安装 scrcpy、Homebrew 或 FFmpeg。
+
+- 默认目标 **60 FPS**，可选 **30 FPS（USB 2 建议）**，另提供 **120 FPS（实验性，仅部分设备支持）**。120 FPS 需要屏幕刷新率、Android 编码器及连接共同支持，不稳定时改用 60 或 30 FPS；可能增加功耗与发热。
+- H.264、8 Mbps、最长边上限 1920 像素，保持手机画面比例；Mac 可用时采用 VideoToolbox 硬件解码。
+- 独立窗口支持鼠标点击、拖动和键盘输入；右键返回、中键主页。macOS 的 Option 键是 scrcpy 的快捷键修饰键，例如 Option+h 主页、Option+b 返回。
+- 实际帧率受手机编码器、画面变化和链路影响；静止画面可能主动降低帧率。控制页可展开“投屏日志”查看 FPS。
+- 默认关闭音频和自动剪贴板同步，不在启动时自动唤醒手机；普通投屏不录制视频，需要点击“开始录屏”。启动时通过 ADB 推送临时 server，结束时按上游默认行为清理；不安装手机端 APK。
+- 点击“停止投屏”、关闭控制窗口、离开设备控制页或退出应用可结束投屏。仅绑定选中的设备，不停止共享 ADB server。
+
+2026-10-18 在 Xiaomi 15 Ultra（Android 16）上分别进行 12 秒**只读**投屏测试：1920×864，Metal + VideoToolbox。60 FPS 档稳定阶段多为 59–61 FPS，瞬时计数范围 52–63（包含启动采样）；30 FPS 档为 28–30 FPS。该统计是短时日志采样，非持续满帧保证；30 FPS 测试沿用原连接，尚未切换 USB 2 复测。测试未发送触摸或按键。实验性 120 FPS 档也能启动，但当前画面只测得约 58–61 FPS，初次短样本未验证实际 120 FPS 输出。随后同一手机应用内投屏日志出现了多组 119–122 FPS 的计数，说明部分场景可到约 120 FPS；也出现 83–118 FPS 波动，仍不作为稳定满帧承诺。
+
+[30 / 60 / 120 档只读测试日志](docs/control-tests/2026-10-18/)（已去除设备序列号，不含屏幕图像）。
+
+上游说明：[scrcpy](https://github.com/Genymobile/scrcpy/tree/v5.0.1)、[视频选项](https://github.com/Genymobile/scrcpy/blob/v5.0.1/doc/video.md)、[快捷键](https://github.com/Genymobile/scrcpy/blob/v5.0.1/doc/shortcuts.md)。部分手机需额外开启 USB 调试安全选项，受保护画面可能无法投屏。
+
+## 应用内截图预览（兼容方式）
+
+1. 打开手机开发者选项、启用 USB 调试，并授权这台 Mac。
+2. 在“设备控制”页刷新并选择状态为 `device` 的手机，点击“开始预览”。
+3. 在预览图内单击、拖动或按住，分别执行点击、滑动和长按。旋转手机后，新的截图会更新坐标；边框区域不发送点击。
+4. 右侧提供返回、主页、最近任务、音量、电源、唤醒、方向、回车和退格按键。
+5. 文本输入支持最多 512 个 ASCII 字符；其他语言使用手机键盘。字面序列 `%s` 不受 Android `input text` 支持。
+
+预览使用 ADB 定时 PNG 截图，正常响应时约每秒一张，不是实时视频流；不适合游戏或低延迟视频操作。截图只保留在内存中，停止预览或离开此页会清除。切换设备前需停止预览。每次截图和输入都指定所选设备的序列号，输入请求不经过 Mac shell。
+
+部分手机需要额外启用“USB 调试（安全设置）”才能模拟输入；DRM、锁屏或安全窗口可能遮挡画面或阻止控制。截图失败会停止预览并显示原因。此功能不安装手机端 App，不包含音频、剪贴板同步或自动刷机流程。
+
+## 截图与录屏
+
+- **保存截图**：选择路径保存 PNG，使用手机 `screencap` 返回的原始字节及像素尺寸；不从缩放预览或 1920 像素视频窗口取图。
+- **开始录屏**：先选 30 / 60 / 实验性 120 FPS，再选择 MP4 保存位置。录制时显示红色标记，点击“停止并保存录屏”结束；关闭投屏窗口或离开此页也会结束并保存。
+- 录制和投屏采用同一目标帧率。停止后由 macOS AVFoundation 导出 H.264 **恒定帧率** MP4，输出按所选 FPS 编排时间戳；源帧不足时重复已有帧，过多时丢帧，不生成新的运动画面。因此，导出 120 FPS 不表示手机原生采集到了 120 FPS。
+- 当前录制为**无声视频**，最长边不超过 1920 像素，保持比例，锁定开始时的方向。截图不受这个视频尺寸上限影响。
+- 导出时显示进度。正常退出会等待当前录制导出；失败时保留原始录制并显示恢复路径，不覆盖已存在的目标文件。
+- 视频只在明确开始录屏后写入本机临时文件，导出成功后清理原始临时文件；截图及视频不会自动上传。
+
+自动验证使用 2 秒、15 FPS 合成视频：分别导出 30 / 60 / 120 FPS，逐帧检查时间戳、帧数（60 / 120 / 240）、时长、重复帧内容和尺寸；同时检查 PNG 原始字节及分辨率和防覆盖行为。2026-10-18 应用内截图保存流程通过，实机 PNG 为 3200×1440；应用内录屏导出 1920×864、60 FPS、14.15 秒共 849 帧，逐帧时间戳通过；测试媒体已清理，只保留[数值结果](docs/control-tests/2026-10-18/capture-save-results.json)。
+
+## 界面语言
+
+跟随 macOS 的首选语言，支持英语、简体中文、繁体中文、日语；没有匹配语言时回退英语。也可在“系统设置 → 通用 → 语言与地区 → 应用程序”中单独指定语言，重启应用生效。命令输出、设备信息与文件名保留原文。
+
 ## 从源码构建
 
 需要 Apple Silicon macOS、Xcode Command Line Tools、Python 3、pkg-config。
@@ -117,19 +165,26 @@ brew install pkg-config
 libmtp / libusb，不改写系统库或 Google 旧版应用。
 
 输出：`dist/Android File Transfer ARM.app`、`dist/Android-File-Transfer-Mac-ARM.zip`。
-依赖缓存可用 `AFT_CACHE=/path/to/cache` 指定；离线构建需先准备三份脚本列出的归档。
+依赖缓存可用 `AFT_CACHE=/path/to/cache` 指定；离线构建需准备依赖构建及投屏组件脚本列出的归档；发布对应源码时另需 `scripts/fetch-mirror-sources.sh` 列出的源码归档。发布源码包前运行 `python3 scripts/package-source.py`，会校验并包含这些完整源码。
 脚本设置 macOS 13 deployment target；打包时验证全部可执行程序架构、动态库
 路径、代码签名，执行命令参数安全测试和 MTP 无设备探测。
 
 ## 验证状态
 
-| 项目 | 0.1.0 Preview |
+| 项目 | 0.2.0 Preview |
 |---|---|
 | 本机 arm64 编译与启动 | macOS 27.2 开发版上通过 |
 | 全部捆绑 Mach-O 均为 arm64 | 自动验证 |
 | 内置 adb / fastboot 可运行并输出版本 | 自动验证 |
 | 参数解析、设备绑定、路径穿越防护、USB 速度标签 | 自动验证 |
 | MTP 检测无设备时正常返回 | 自动验证 |
+| 截图原始 PNG 字节、尺寸及防覆盖 | 自动验证 |
+| 30 / 60 / 120 FPS MP4 恒定帧间隔、帧数、时长及重复帧内容 | 合成片逐帧验证 |
+| 四语言资源、地区语言匹配、英语回退及格式占位符 | 自动验证 |
+| 控制坐标缩放、边界、点击/滑动/长按及文本转义 | 自动验证 |
+| 设备控制实机截图 | 2026-10-18，Xiaomi 15 Ultra，3200×1440 PNG，界面显示和停止清除通过 |
+| scrcpy 30 / 60 FPS 只读视频、Metal / VideoToolbox | 2026-10-18 实机通过，见上方短时统计 |
+| 控制按键、触摸和文本的实机交互 | 未执行；命令与坐标自动测试通过，设备安全设置仍需实机确认 |
 | Xiaomi 15 Ultra 1 GiB MTP 后端上传 / 下载 | 2026-10-17 实机通过；未覆盖全部 GUI 交互 |
 | USB 3 吞吐量与 SHA-256 往返一致性 | 单设备 1 GiB 样本通过，见上方结果 |
 | ADB 授权、应用内设备刷新及 Shell 型号查询 | 2026-10-17 实机通过 |

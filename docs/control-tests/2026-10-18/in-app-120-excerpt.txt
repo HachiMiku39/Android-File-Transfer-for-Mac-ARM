@@ -1,0 +1,12 @@
+Application log excerpt observed 2026-10-18; Xiaomi 15 Ultra / Android 16, 1920x864, Metal + VideoToolbox.
+Selected target: experimental 120 FPS. These are instantaneous counters, not a sustained-rate guarantee. Device identifiers and screen content omitted.
+INFO: 106 fps (+2 frames skipped)
+INFO: 116 fps (+4 frames skipped)
+INFO: 120 fps
+INFO: 120 fps
+INFO: 107 fps
+INFO: 119 fps
+INFO: 121 fps
+INFO: 120 fps
+INFO: 112 fps
+INFO: 121 fps

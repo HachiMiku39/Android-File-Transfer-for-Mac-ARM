@@ -1,0 +1,7 @@
+scrcpy-LICENSE.txt  https://github.com/Genymobile/scrcpy/blob/v5.0.1/LICENSE
+SDL-LICENSE.txt  https://github.com/libsdl-org/SDL/blob/release-3.4.18/LICENSE.txt
+dav1d-COPYING.txt  https://github.com/videolan/dav1d/blob/1.5.4/COPYING
+FFmpeg-COPYING.LGPLv2.1.txt  https://github.com/FFmpeg/FFmpeg/blob/n9.0.2/COPYING.LGPLv2.1
+FFmpeg-LICENSE.md  https://github.com/FFmpeg/FFmpeg/blob/n9.0.2/LICENSE.md
+libusb-COPYING.txt  https://github.com/libusb/libusb/blob/v1.0.30/COPYING
+zlib-LICENSE.txt  https://github.com/madler/zlib/blob/v1.3.2/LICENSE

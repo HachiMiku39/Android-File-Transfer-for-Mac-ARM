@@ -1,0 +1,17 @@
+Xiaomi 15 Ultra / Android 16; 12-second read-only sample; existing USB connection; no recording/input.
+INFO: Renderer: metal
+INFO: Interop: videotoolbox
+INFO: Video decoding: videotoolbox
+INFO: Texture (VideoToolbox): 1920x864
+INFO: 30 fps
+INFO: 30 fps
+INFO: 30 fps
+INFO: 30 fps
+INFO: 30 fps
+INFO: 30 fps
+INFO: 30 fps
+INFO: 30 fps
+INFO: 30 fps
+INFO: 29 fps
+INFO: 28 fps
+INFO: Time limit reached
