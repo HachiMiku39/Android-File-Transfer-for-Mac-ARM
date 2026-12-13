@@ -5,7 +5,9 @@ struct ToolDevice: Identifiable, Equatable {
     let state: String
     let detail: String
     var id: String { serial }
-    var label: String { "\(serial) · \(state) \(detail)" }
+    var label: String {
+        detail.isEmpty ? "\(serial) · \(state)" : "\(serial) · \(state) · \(detail)"
+    }
 }
 
 enum CoreError: LocalizedError {
@@ -38,7 +40,7 @@ enum ArgumentParser {
         output.split(separator: "\n").compactMap { line in
             let parts = line.split(whereSeparator: { $0.isWhitespace }).map(String.init)
             guard parts.count >= 2, !line.hasPrefix("List of devices"), !line.hasPrefix("*"),
-                  ["device", "unauthorized", "offline", "recovery", "sideload", "bootloader", "fastboot"].contains(parts[1]) else { return nil }
+                  ["device", "unauthorized", "authorizing", "offline", "recovery", "sideload", "bootloader", "fastboot"].contains(parts[1]) else { return nil }
             return ToolDevice(serial: parts[0], state: parts[1], detail: parts.dropFirst(2).joined(separator: " "))
         }
     }
@@ -63,5 +65,50 @@ enum ArgumentParser {
         case 1: return "USB · Low Speed 1.5 Mbps"
         default: return L("USB speed unknown")
         }
+    }
+}
+
+/// Decodes arbitrary byte chunks as UTF-8 without corrupting multi-byte characters split across reads.
+struct UTF8StreamDecoder {
+    private var pending = Data()
+
+    mutating func decode(_ chunk: Data) -> String {
+        guard !chunk.isEmpty else { return "" }
+        pending.append(chunk)
+        let validCount = completePrefixLength(in: pending)
+        guard validCount > 0 else { return "" }
+        let ready = pending.prefix(validCount)
+        pending.removeFirst(validCount)
+        return String(decoding: ready, as: UTF8.self)
+    }
+
+    mutating func flush() -> String {
+        guard !pending.isEmpty else { return "" }
+        defer { pending.removeAll(keepingCapacity: false) }
+        return String(decoding: pending, as: UTF8.self)
+    }
+
+    private func completePrefixLength(in data: Data) -> Int {
+        let count = data.count
+        guard count > 0 else { return 0 }
+        // Inspect up to the last 3 bytes for an incomplete leading UTF-8 sequence.
+        let maxLookback = min(3, count)
+        for back in 1...maxLookback {
+            let idx = data.index(data.endIndex, offsetBy: -back)
+            let byte = data[idx]
+            if (byte & 0b1000_0000) == 0 {
+                // Pure ASCII byte ends cleanly.
+                return count
+            } else if (byte & 0b1100_0000) != 0b1000_0000 {
+                // Found a leading byte at offset `back` from end.
+                let expectedLength: Int
+                if (byte & 0b1110_0000) == 0b1100_0000 { expectedLength = 2 }
+                else if (byte & 0b1111_0000) == 0b1110_0000 { expectedLength = 3 }
+                else if (byte & 0b1111_1000) == 0b1111_0000 { expectedLength = 4 }
+                else { return count } // Invalid lead byte; decode immediately.
+                return back < expectedLength ? count - back : count
+            }
+        }
+        return count
     }
 }

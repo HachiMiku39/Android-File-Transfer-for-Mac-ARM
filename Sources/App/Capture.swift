@@ -63,22 +63,24 @@ enum VideoExporter {
         var completed = false
         defer { if !completed { writer.cancelWriting() } }
         var current = first, next = decoder.copyNextSampleBuffer()
-        let frameCount = max(1, Int(ceil(duration * Double(fps))))
+        let frameCount = max(1, Int(ceil(duration * Double(fps) - 0.000001)))
         for index in 0..<frameCount {
-            let time = CMTime(value: Int64(index), timescale: Int32(fps))
-            let seconds = Double(index) / Double(fps)
-            while let candidate = next, CMTimeGetSeconds(CMSampleBufferGetPresentationTimeStamp(candidate)) - origin <= seconds + 0.000001 {
-                current = candidate; next = decoder.copyNextSampleBuffer()
+            try autoreleasepool {
+                let time = CMTime(value: Int64(index), timescale: Int32(fps))
+                let seconds = Double(index) / Double(fps)
+                while let candidate = next, CMTimeGetSeconds(CMSampleBufferGetPresentationTimeStamp(candidate)) - origin <= seconds + 0.000001 {
+                    current = candidate; next = decoder.copyNextSampleBuffer()
+                }
+                if reader.status == .failed { throw reader.error ?? CoreError.message(L("Unable to decode the recording.")) }
+                guard let pixels = CMSampleBufferGetImageBuffer(current) else { throw CoreError.message(L("Unable to decode the recording.")) }
+                let began = Date()
+                while !input.isReadyForMoreMediaData {
+                    guard writer.status == .writing, Date().timeIntervalSince(began) < 30 else { throw writer.error ?? CoreError.message(L("Video export stopped responding.")) }
+                    Thread.sleep(forTimeInterval: 0.002)
+                }
+                guard adapter.append(pixels, withPresentationTime: time) else { throw writer.error ?? CoreError.message(L("Unable to encode the selected frame rate.")) }
+                if index % max(1, fps / 4) == 0 { progress(Double(index) / Double(frameCount)) }
             }
-            if reader.status == .failed { throw reader.error ?? CoreError.message(L("Unable to decode the recording.")) }
-            guard let pixels = CMSampleBufferGetImageBuffer(current) else { throw CoreError.message(L("Unable to decode the recording.")) }
-            let began = Date()
-            while !input.isReadyForMoreMediaData {
-                guard writer.status == .writing, Date().timeIntervalSince(began) < 30 else { throw writer.error ?? CoreError.message(L("Video export stopped responding.")) }
-                Thread.sleep(forTimeInterval: 0.002)
-            }
-            guard adapter.append(pixels, withPresentationTime: time) else { throw writer.error ?? CoreError.message(L("Unable to encode the selected frame rate.")) }
-            if index % max(1, fps / 4) == 0 { progress(Double(index) / Double(frameCount)) }
         }
         input.markAsFinished()
         writer.endSession(atSourceTime: CMTime(value: Int64(frameCount), timescale: Int32(fps)))

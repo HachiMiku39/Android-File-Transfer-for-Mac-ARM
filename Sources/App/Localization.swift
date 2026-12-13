@@ -10,6 +10,6 @@ func L(_ key: String, _ arguments: CVarArg...) -> String {
 
 enum AppVersion {
     static var display: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.0"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.1"
     }
 }

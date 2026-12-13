@@ -9,6 +9,8 @@ final class ScreenMirrorRunner: ObservableObject {
     @Published var exporting = false
     @Published var exportProgress = 0.0
     @Published var recordingStatus = ""
+    @Published var activeFPS = 60
+    @Published var lastSavedURL: URL?
     var quitCompletion: ((Bool) -> Void)?
     private var recordingDestination: URL?
     private var recordingFolder: URL?
@@ -56,7 +58,8 @@ final class ScreenMirrorRunner: ObservableObject {
         environment["TERM"] = "dumb"
         environment["NO_COLOR"] = "1"
         process.environment = environment
-        output = L("Starting smooth mirroring…")
+        output = L("Starting smooth mirroring…") + "\n"
+        lastSavedURL = nil
         do { try process.run() } catch {
             try? master.close(); try? slave.close(); output = error.localizedDescription
             if let recordingFolder { try? FileManager.default.removeItem(at: recordingFolder) }
@@ -64,26 +67,32 @@ final class ScreenMirrorRunner: ObservableObject {
         }
         try? slave.close()
         stopRequested = false
-        self.process = process; running = true; isRecording = destination != nil
+        self.process = process; running = true; isRecording = destination != nil; activeFPS = fps
         recordingStatus = destination == nil ? "" : L("Recording at a target of %@ FPS. Stop to export and save.", String(fps))
         if destination != nil { CaptureLifecycle.current = self }
         DispatchQueue.global(qos: .userInitiated).async {
             defer { try? master.close() }
             var bytes = [UInt8](repeating: 0, count: 8192)
+            var decoder = UTF8StreamDecoder()
             while true {
                 // Read available bytes immediately; a fixed-length Foundation read
                 // may wait to fill its buffer. EIO means the PTY child has closed.
                 let count = Darwin.read(masterFD, &bytes, bytes.count)
                 if count < 0 && errno == EINTR { continue }
                 guard count > 0 else { break }
-                let text = String(decoding: bytes.prefix(count), as: UTF8.self).replacingOccurrences(of: "\r", with: "")
-                DispatchQueue.main.async { self.output = String((self.output + "\n" + text).suffix(8192)) }
+                let text = decoder.decode(Data(bytes.prefix(count))).replacingOccurrences(of: "\r", with: "")
+                if !text.isEmpty {
+                    DispatchQueue.main.async { self.output = String((self.output + text).suffix(16384)) }
+                }
             }
+            let tail = decoder.flush().replacingOccurrences(of: "\r", with: "")
             process.waitUntilExit()
             let code = process.terminationStatus
             DispatchQueue.main.async {
+                if !tail.isEmpty { self.output = String((self.output + tail).suffix(16384)) }
                 self.running = false; self.process = nil; self.isRecording = false
-                self.output += "\n" + (self.stopRequested ? L("Mirroring stopped.") : L("[Exit code %@]", String(code)))
+                let suffix = self.output.hasSuffix("\n") ? "" : "\n"
+                self.output += suffix + (self.stopRequested ? L("Mirroring stopped.") : L("[Exit code %@]", String(code)))
                 self.finishRecording()
             }
         }
@@ -107,8 +116,11 @@ final class ScreenMirrorRunner: ObservableObject {
                 self.exporting = false; self.recordingFolder = nil; self.recordingDestination = nil
                 if CaptureLifecycle.current === self { CaptureLifecycle.current = nil }
                 switch result {
-                case .success: self.recordingStatus = L("Recording saved at %@ FPS: %@", String(fps), destination.path)
+                case .success:
+                    self.lastSavedURL = destination
+                    self.recordingStatus = L("Recording saved at %@ FPS: %@", String(fps), destination.path)
                 case .failure(let error):
+                    self.lastSavedURL = recovery
                     self.recordingStatus = error.localizedDescription
                     if let recovery { self.recordingStatus += "\n" + L("Original recording kept for recovery: %@", recovery.path) }
                 }

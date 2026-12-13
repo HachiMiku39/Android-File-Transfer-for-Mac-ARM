@@ -12,8 +12,10 @@ static int speed(uint32_t bus, uint8_t address) {
   if (libusb_init(&ctx) != 0) return 0;
   ssize_t n = libusb_get_device_list(ctx, &list);
   for (ssize_t i = 0; i < n; ++i) {
-    if (libusb_get_bus_number(list[i]) == bus && libusb_get_device_address(list[i]) == address)
+    if (libusb_get_bus_number(list[i]) == bus && libusb_get_device_address(list[i]) == address) {
       result = libusb_get_device_speed(list[i]);
+      break;
+    }
   }
   if (list) libusb_free_device_list(list, 1);
   libusb_exit(ctx);
@@ -23,7 +25,7 @@ int aft_devices(AFTDeviceVisitor visitor, void *context) {
   LIBMTP_raw_device_t *raw = NULL;
   int count = 0;
   LIBMTP_error_number_t e = LIBMTP_Detect_Raw_Devices(&raw, &count);
-  if (e == LIBMTP_ERROR_NO_DEVICE_ATTACHED) return 0;
+  if (e == LIBMTP_ERROR_NO_DEVICE_ATTACHED) { free(raw); return 0; }
   if (e != LIBMTP_ERROR_NONE) { free(raw); return -1; }
   for (int i = 0; i < count; ++i)
     visitor(i, raw[i].device_entry.product ? raw[i].device_entry.product : "Android MTP",
@@ -77,11 +79,14 @@ int aft_download(AFTSession *s, uint32_t id, const char *path, AFTProgress cb, c
 }
 int aft_upload(AFTSession *s, uint32_t storage, uint32_t parent, const char *path, const char *name, AFTProgress cb, const void *ctx) {
   struct stat st;
-  if (!s || stat(path, &st) != 0 || !S_ISREG(st.st_mode)) return -1;
+  if (!s) return -1;
   LIBMTP_Clear_Errorstack(s);
+  if (lstat(path, &st) != 0 || !S_ISREG(st.st_mode)) return -1;
   LIBMTP_file_t *f = LIBMTP_new_file_t();
   if (!f) return -1;
-  f->filename = strdup(name); f->filesize = (uint64_t)st.st_size;
+  f->filename = strdup(name);
+  if (!f->filename) { LIBMTP_destroy_file_t(f); return -1; }
+  f->filesize = (uint64_t)st.st_size;
   f->storage_id = storage; f->parent_id = parent;
   f->filetype = LIBMTP_FILETYPE_UNKNOWN;
   int ret = LIBMTP_Send_File_From_File(s, path, f, cb, ctx);
@@ -92,6 +97,7 @@ uint32_t aft_mkdir(AFTSession *s, uint32_t storage, uint32_t parent, const char 
   if (!s) return 0;
   LIBMTP_Clear_Errorstack(s);
   char *copy = strdup(name);
+  if (!copy) return 0;
   uint32_t id = LIBMTP_Create_Folder(s, copy, parent, storage);
   free(copy); return id;
 }

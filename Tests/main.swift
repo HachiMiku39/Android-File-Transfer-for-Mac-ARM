@@ -40,3 +40,13 @@ try expect(try MirrorConfiguration.arguments(serial: "phone", fps: 120).contains
 expect(rejects { _ = try MirrorConfiguration.arguments(serial: "phone", fps: 90) }, "unlisted FPS rejected")
 expect(rejects { _ = try MirrorConfiguration.arguments(serial: "", fps: 60) }, "no implicit mirror device")
 print("PASS: mirror target, 30/60/120 FPS selection and session defaults")
+var utf8 = UTF8StreamDecoder()
+let sample = Data("你好世界🚀OK".utf8)
+var decoded = ""
+for byte in sample {
+    decoded += utf8.decode(Data([byte]))
+}
+decoded += utf8.flush()
+expect(decoded == "你好世界🚀OK", "streaming UTF-8 multi-byte decoding")
+expect(ArgumentParser.devices("auth1\tauthorizing\n", fastboot: false).first?.state == "authorizing", "authorizing ADB state")
+print("PASS: streaming UTF-8 decoding and authorizing device state")

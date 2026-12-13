@@ -5,6 +5,8 @@
 原生 Apple Silicon Android USB 文件传输工具，集成 **ADB Shell / Fastboot**。
 Native arm64 Android USB file transfer for macOS, with bundled ADB, Fastboot and device control.
 
+Version 0.2.1 refreshes the macOS UI with a native translucent sidebar, unified card design system, visual storage bar, clickable breadcrumb navigation, in-folder search filter, Finder drag-and-drop upload, right-click context menus, grouped device remote deck, dark auto-scrolling console, and one-click Show in Finder for saved captures—alongside stability fixes for multi-file transfer cancellation, recursive upload performance, streaming UTF-8 output, and long video export memory usage.
+
 Version 0.2 adds screen preview and mouse/keyboard control through ADB. Click to tap, drag to swipe, and hold to long-press; navigation, volume, power and ASCII text input are available. Smooth Mirroring uses bundled scrcpy 5.0.1 in a separate control window: **60 FPS by default**, optionally **30 FPS (recommended for USB 2)** or **120 FPS (experimental, supported devices only)**, H.264, 8 Mbps and a 1920-pixel maximum dimension. The in-app periodic-screenshot preview is also available as a fallback. USB debugging must be enabled and authorized. Protected content and device security restrictions can limit capture or input.
 
 The interface follows macOS language preferences: **English, Simplified Chinese, Traditional Chinese and Japanese**. English is the development language and fallback for unsupported languages. You can choose a per-app language in macOS System Settings → General → Language & Region → Applications, then restart the app. Tool output and device/file names remain in their original language.
@@ -171,9 +173,9 @@ libmtp / libusb，不改写系统库或 Google 旧版应用。
 
 ## 验证状态
 
-| 项目 | 0.2.0 Preview |
+| 项目 | 0.2.1 Preview |
 |---|---|
-| 本机 arm64 编译与启动 | macOS 27.2 开发版上通过 |
+| 本机 arm64 编译与启动 | 自动验证 |
 | 全部捆绑 Mach-O 均为 arm64 | 自动验证 |
 | 内置 adb / fastboot 可运行并输出版本 | 自动验证 |
 | 参数解析、设备绑定、路径穿越防护、USB 速度标签 | 自动验证 |
